@@ -36,7 +36,7 @@ def box(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     mailbox.__enter__.return_value = mailbox
     mailbox.__exit__.return_value = None
     mailbox.wait.return_value = []
-    monkeypatch.setattr(cli.Mailbox, "from_settings", lambda settings: mailbox)
+    monkeypatch.setattr(Mailbox, "from_settings", lambda settings: mailbox)
     return mailbox
 
 
