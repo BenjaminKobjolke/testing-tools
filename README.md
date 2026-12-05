@@ -34,12 +34,24 @@ Settings come from environment variables or from a file passed with `--env-file`
 | `TESTING_TOOLS_IMAP_PASSWORD` | required | Password |
 | `TESTING_TOOLS_IMAP_SSL` | `true` | Use SSL |
 | `TESTING_TOOLS_MAILBOX_ADDRESS` | required | Mail address that delivers into this mailbox |
+| `TESTING_TOOLS_SMTP_SERVER` | IMAP host with `imap` replaced by `smtp` | SMTP host, only used by `mailbox selftest` |
+| `TESTING_TOOLS_SMTP_PORT` | `587` | SMTP port |
 
 To check two mailboxes, keep one env file per mailbox.
 
 ## Usage: mailbox
 
 Full reference: [docs/MAILBOX.md](docs/MAILBOX.md).
+
+### Check the settings
+
+```
+tools\test_mailbox_credentials.bat --env-file demo-mailbox.env
+```
+
+Without arguments it uses the `.env` in the project root.
+
+Logs in, sends a mail to the mailbox's own address, waits for it and deletes it. Exit code `0` means the settings work.
 
 ### Get the address to send test mails to
 
