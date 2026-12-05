@@ -6,5 +6,28 @@
     "run_integration_tests.bat",
     "run_tests.bat",
     "test_mailbox_credentials.bat"
-  ]
+  ],
+  "analysis_commands": [
+    "tools\\run_tests.bat",
+    "tools\\run_integration_tests.bat"
+  ],
+  "analysis_commands_seen": {
+    "scripts": [
+      "run_integration_tests.bat",
+      "run_tests.bat",
+      "test_mailbox_credentials.bat"
+    ],
+    "tests": true
+  },
+  "analysis_tests_answered": true,
+  "analysis_code_quality_answered": true,
+  "project_id": 12417,
+  "analysis_command_states": {
+    "tools\\run_tests.bat": {
+      "test": "green"
+    },
+    "tools\\run_integration_tests.bat": {
+      "test": "green"
+    }
+  }
 }
