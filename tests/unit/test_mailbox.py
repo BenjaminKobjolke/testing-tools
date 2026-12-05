@@ -8,7 +8,7 @@ import pytest
 from imap_client_lib import ImapClient
 
 from testing_tools.mailbox.mailbox import Mailbox, MailboxError
-from testing_tools.mailbox.models import MailFilter
+from testing_tools.mailbox.models import MailFilter, OutgoingMail, SmtpServer
 
 from .test_models import make_message
 
@@ -100,3 +100,47 @@ def test_wait_with_zero_timeout_checks_once() -> None:
     assert found == []
     assert sleeps == []
     assert client.get_messages.call_count == 1
+
+
+MAIL = OutgoingMail(to="demo@example.com", sender="demo@example.com", subject="s", body="b")
+
+
+def test_send_passes_mail_and_smtp_server() -> None:
+    client = make_client()
+    client.send_email.return_value = True
+
+    Mailbox(client, smtp=SmtpServer(server="smtp.example.com", port=465)).send(MAIL)
+
+    client.send_email.assert_called_once_with(
+        ["demo@example.com"],
+        "s",
+        "b",
+        from_email="demo@example.com",
+        smtp_server="smtp.example.com",
+        smtp_port=465,
+    )
+
+
+def test_send_raises_when_the_library_reports_failure() -> None:
+    client = make_client()
+    client.send_email.return_value = False
+
+    with pytest.raises(MailboxError):
+        Mailbox(client).send(MAIL)
+
+
+def test_delete_removes_the_mail_by_uid() -> None:
+    client = make_client()
+    client.delete_message.return_value = True
+
+    Mailbox(client).delete("7")
+
+    client.delete_message.assert_called_once_with("7")
+
+
+def test_delete_raises_when_the_library_reports_failure() -> None:
+    client = make_client()
+    client.delete_message.return_value = False
+
+    with pytest.raises(MailboxError):
+        Mailbox(client).delete("7")

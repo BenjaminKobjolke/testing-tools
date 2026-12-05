@@ -140,3 +140,42 @@ def test_address_that_is_no_mail_address_is_rejected(
     assert code == ExitCode.ERROR
     assert capsys.readouterr().out == ""
     assert "TESTING_TOOLS_MAILBOX_ADDRESS" in caplog.text
+
+
+def test_selftest_sends_waits_and_deletes(
+    box: MagicMock, capsys: pytest.CaptureFixture[str]
+) -> None:
+    box.wait.return_value = [MailSummary.from_email("7", make_message())]
+
+    code = cli.main(["mailbox", "selftest", "--timeout", "3", "--interval", "1"])
+
+    assert code == ExitCode.OK
+    assert capsys.readouterr().out == ""
+    mail = box.send.call_args.args[0]
+    assert mail.to == mail.sender == "demo@example.com"
+    assert mail.subject.startswith("testing-tools selftest ")
+    box.wait.assert_called_once_with(
+        MailFilter(subject=mail.subject), count=1, timeout=3.0, interval=1.0
+    )
+    box.delete.assert_called_once_with("7")
+
+
+def test_selftest_times_out_when_the_mail_does_not_arrive(box: MagicMock) -> None:
+    code = cli.main(["mailbox", "selftest", "--timeout", "0"])
+
+    assert code == ExitCode.TIMEOUT
+    box.delete.assert_not_called()
+
+
+def test_selftest_send_failure_exits_with_error(box: MagicMock) -> None:
+    box.send.side_effect = MailboxError("send failed")
+
+    code = cli.main(["mailbox", "selftest"])
+
+    assert code == ExitCode.ERROR
+    box.wait.assert_not_called()
+
+
+def test_address_has_no_polling_options(box: MagicMock) -> None:
+    with pytest.raises(SystemExit):
+        cli.main(["mailbox", "address", "--timeout", "3"])

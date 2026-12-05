@@ -1,8 +1,9 @@
-"""Command line entry: `testing-tools mailbox wait|address ...`."""
+"""Command line entry: `testing-tools mailbox wait|address|selftest ...`."""
 
 import argparse
 import json
 import sys
+import uuid
 from collections.abc import Callable, Sequence
 from datetime import datetime
 from pathlib import Path
@@ -15,11 +16,18 @@ from testing_tools.constants import (
     DEFAULT_FOLDER,
     ENV_PREFIX,
     MSG_ENV_FILE_MISSING,
+    MSG_SELFTEST_ARRIVED,
+    MSG_SELFTEST_DELETED,
+    MSG_SELFTEST_LOGIN_OK,
+    MSG_SELFTEST_NOT_ARRIVED,
+    MSG_SELFTEST_SENT,
     MSG_SETTINGS_INVALID,
+    SELFTEST_BODY,
+    SELFTEST_SUBJECT_PREFIX,
     ExitCode,
 )
 from testing_tools.mailbox.mailbox import Mailbox, MailboxError
-from testing_tools.mailbox.models import MailFilter, MailSummary
+from testing_tools.mailbox.models import MailFilter, MailSummary, OutgoingMail
 from testing_tools.settings import Settings
 
 _SUMMARIES = TypeAdapter(list[MailSummary])
@@ -47,13 +55,20 @@ def _build_parser() -> argparse.ArgumentParser:
         help="only mails dated at or after this ISO time; local time without a zone",
     )
     wait.add_argument("--count", type=int, default=1, help="mails needed for exit code 0")
-    wait.add_argument("--timeout", type=float, default=120, help="seconds to wait; 0 checks once")
-    wait.add_argument("--interval", type=float, default=5, help="seconds between checks")
     wait.add_argument("--folder", default=DEFAULT_FOLDER)
     wait.set_defaults(handler=_wait)
     address = commands.add_parser("address", help="print the address to send test mails to")
     address.set_defaults(handler=_address)
-    for command in (wait, address):
+    selftest = commands.add_parser(
+        "selftest", help="check the settings: log in, send a mail to itself, wait, delete it"
+    )
+    selftest.set_defaults(handler=_selftest)
+    for command in (wait, selftest):
+        command.add_argument(
+            "--timeout", type=float, default=120, help="seconds to wait; 0 checks once"
+        )
+        command.add_argument("--interval", type=float, default=5, help="seconds between checks")
+    for command in (wait, address, selftest):
         command.add_argument(
             "--env-file", type=_existing_file, help=f"file with {ENV_PREFIX}* settings"
         )
@@ -64,6 +79,27 @@ def _build_parser() -> argparse.ArgumentParser:
 def _address(args: argparse.Namespace, settings: Settings) -> ExitCode:
     # One plain line, so a bat or shell script can capture it without a JSON parser.
     sys.stdout.write(settings.mailbox_address + "\n")
+    return ExitCode.OK
+
+
+def _selftest(args: argparse.Namespace, settings: Settings) -> ExitCode:
+    AppLogger.set_verbose()  # the progress lines are the result of this command
+    logger = AppLogger.get()
+    address = settings.mailbox_address
+    subject = f"{SELFTEST_SUBJECT_PREFIX} {uuid.uuid4()}"
+    with Mailbox.from_settings(settings) as mailbox:
+        logger.info(MSG_SELFTEST_LOGIN_OK)
+        mailbox.send(OutgoingMail(to=address, sender=address, subject=subject, body=SELFTEST_BODY))
+        logger.info(MSG_SELFTEST_SENT, address)
+        found = mailbox.wait(
+            MailFilter(subject=subject), count=1, timeout=args.timeout, interval=args.interval
+        )
+        if not found:
+            logger.error(MSG_SELFTEST_NOT_ARRIVED, args.timeout)
+            return ExitCode.TIMEOUT
+        logger.info(MSG_SELFTEST_ARRIVED)
+        mailbox.delete(found[0].uid)
+        logger.info(MSG_SELFTEST_DELETED)
     return ExitCode.OK
 
 

@@ -8,8 +8,8 @@ from typing import Self
 from imap_client_lib import ImapClient
 
 from testing_tools.app_logger import AppLogger
-from testing_tools.constants import MSG_CONNECT_FAILED
-from testing_tools.mailbox.models import MailFilter, MailSummary
+from testing_tools.constants import MSG_CONNECT_FAILED, MSG_DELETE_FAILED, MSG_SEND_FAILED
+from testing_tools.mailbox.models import MailFilter, MailSummary, OutgoingMail, SmtpServer
 from testing_tools.settings import Settings
 
 
@@ -25,14 +25,16 @@ class Mailbox:
         client: ImapClient,
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] = time.sleep,
+        smtp: SmtpServer | None = None,
     ) -> None:
         self._client = client
         self._clock = clock
         self._sleep = sleep
+        self._smtp = smtp or SmtpServer()
 
     @classmethod
     def from_settings(cls, settings: Settings) -> Self:
-        return cls(ImapClient(settings.to_account(), AppLogger.get()))
+        return cls(ImapClient(settings.to_account(), AppLogger.get()), smtp=settings.to_smtp())
 
     def __enter__(self) -> Self:
         if not self._client.connect():
@@ -72,3 +74,21 @@ class Mailbox:
             if len(found) >= count or self._clock() >= deadline:
                 return found
             self._sleep(interval)
+
+    def send(self, mail: OutgoingMail) -> None:
+        """Send a mail over SMTP with the mailbox login."""
+        sent = self._client.send_email(
+            [mail.to],
+            mail.subject,
+            mail.body,
+            from_email=mail.sender,
+            smtp_server=self._smtp.server,
+            smtp_port=self._smtp.port,
+        )
+        if not sent:
+            raise MailboxError(MSG_SEND_FAILED)
+
+    def delete(self, uid: str) -> None:
+        """Delete one mail from the folder of the last find() or wait()."""
+        if not self._client.delete_message(uid):
+            raise MailboxError(MSG_DELETE_FAILED % uid)

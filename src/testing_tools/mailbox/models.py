@@ -55,6 +55,26 @@ class MailSummary(BaseModel):
         )
 
 
+class SmtpServer(BaseModel):
+    """Where to send mails. Without a server, imap_client_lib derives it from the IMAP host."""
+
+    model_config = ConfigDict(frozen=True)
+
+    server: str | None = None
+    port: int = 587
+
+
+class OutgoingMail(BaseModel):
+    """One plain text mail to send."""
+
+    model_config = ConfigDict(frozen=True)
+
+    to: str
+    sender: str
+    subject: str
+    body: str
+
+
 class MailFilter(BaseModel):
     """Which mails to look for. Every value that is set must match."""
 

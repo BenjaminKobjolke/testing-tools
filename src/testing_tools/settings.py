@@ -8,6 +8,7 @@ from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from testing_tools.constants import APP_NAME, ENV_PREFIX, MSG_NOT_AN_ADDRESS
+from testing_tools.mailbox.models import SmtpServer
 
 
 class Settings(BaseSettings):
@@ -22,6 +23,8 @@ class Settings(BaseSettings):
     mailbox_address: str
     imap_port: int = 993
     imap_ssl: bool = True
+    smtp_server: str | None = None
+    smtp_port: int = 587
 
     @field_validator("mailbox_address")
     @classmethod
@@ -35,6 +38,9 @@ class Settings(BaseSettings):
     def load(cls, env_file: Path | None = None) -> Self:
         """Read the settings; environment variables win over the env file."""
         return cls(_env_file=env_file)
+
+    def to_smtp(self) -> SmtpServer:
+        return SmtpServer(server=self.smtp_server, port=self.smtp_port)
 
     def to_account(self) -> Account:
         """The mailbox as the account object that imap_client_lib expects."""
