@@ -1,0 +1,18 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+.env
+*.env
+!.env.example
+coding-rules.json
+
+# Tool / AI working files
+.claude/
+claude-plans
+PLAN.md
+HANDOFF.md
+/PLAN_*.md
+/tickets/
