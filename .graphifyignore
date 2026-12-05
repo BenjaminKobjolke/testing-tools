@@ -1,0 +1,11 @@
+/.claude/
+/.git/
+/.mypy_cache/
+/.pytest_cache/
+/.ruff_cache/
+/.venv/
+/claude-plans/
+/docs/
+/tests/
+/tickets/
+/tools/
