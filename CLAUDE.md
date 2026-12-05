@@ -30,3 +30,21 @@ for that run; without such an instruction, `CODING_RULES.md` stays binding in fu
 Do not inline rules back into this file and do not use `@import` for either file —
 they are intentionally referenced, not imported.
 
+## Code Analysis
+
+Run the changed-files code analyzer after implementing a feature or fixing a bug:
+
+```powershell
+cmd /c '.\tools\analyze_changed_and_new_files.bat'
+```
+
+The script analyzes changed and new Python files and fails on warnings or errors. For a full
+project analysis, run:
+
+```powershell
+cmd /c '.\tools\analyze_code.bat'
+```
+
+Copy `tools\analyze_code_config.example.bat` to `tools\analyze_code_config.bat` and set the
+local analyzer path before running either script.
+
