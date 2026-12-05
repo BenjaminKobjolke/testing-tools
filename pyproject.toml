@@ -1,0 +1,48 @@
+[project]
+name = "testing-tools"
+version = "0.1.0"
+description = "Tools that help projects test their features. First tool: a mailbox reader."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+dependencies = [
+    "imap-client-lib",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
+]
+
+[project.scripts]
+testing-tools = "testing_tools.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/testing_tools"]
+
+[tool.ruff]
+line-length = 100
+# ruff format would rewrite the code blocks in CODING_RULES.md
+extend-exclude = ["*.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+strict = true
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["integration: needs a real IMAP mailbox (TESTING_TOOLS_IMAP_* settings)"]
+
+[tool.uv.sources]
+imap-client-lib = { git = "https://github.com/BenjaminKobjolke/imap_client_python.git", rev = "b7ebe638f8e8db6ff237ca9a7337e173bc56084e" }
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
