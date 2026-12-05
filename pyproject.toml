@@ -35,6 +35,7 @@ plugins = ["pydantic.mypy"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+timeout = 120
 markers = ["integration: needs a real IMAP mailbox (TESTING_TOOLS_IMAP_* settings)"]
 
 [tool.uv.sources]
@@ -44,5 +45,6 @@ imap-client-lib = { git = "https://github.com/BenjaminKobjolke/imap_client_pytho
 dev = [
     "mypy>=2.4.1",
     "pytest>=9.2.0",
+    "pytest-timeout==2.4.0",
     "ruff>=0.17.6",
 ]
